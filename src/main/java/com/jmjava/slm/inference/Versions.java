@@ -1,4 +1,4 @@
-package com.jmjava.slm.fornax;
+package com.jmjava.slm.inference;
 
 /** Pins recorded in every benchmark report. */
 public final class Versions {

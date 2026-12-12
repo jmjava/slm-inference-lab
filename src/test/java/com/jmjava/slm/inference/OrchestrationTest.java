@@ -1,18 +1,18 @@
-package com.jmjava.slm.fornax;
+package com.jmjava.slm.inference;
 
-import com.jmjava.slm.fornax.catalog.ModelRegistry;
-import com.jmjava.slm.fornax.catalog.ModelRegistry.ModelRecord;
-import com.jmjava.slm.fornax.context.Contexts;
-import com.jmjava.slm.fornax.evaluation.Evaluation;
-import com.jmjava.slm.fornax.experiment.Experiments;
-import com.jmjava.slm.fornax.experiment.Experiments.Matrix;
-import com.jmjava.slm.fornax.inference.ExternalEngines.CommandResult;
-import com.jmjava.slm.fornax.inference.ExternalEngines.LlamaCppEngine;
-import com.jmjava.slm.fornax.inference.ExternalEngines.RemoteEngine;
-import com.jmjava.slm.fornax.inference.FornaxEngine;
-import com.jmjava.slm.fornax.inference.Inference;
-import com.jmjava.slm.fornax.reporting.Reports;
-import com.jmjava.slm.fornax.telemetry.HardwareProbe;
+import com.jmjava.slm.inference.catalog.ModelRegistry;
+import com.jmjava.slm.inference.catalog.ModelRegistry.ModelRecord;
+import com.jmjava.slm.inference.context.Contexts;
+import com.jmjava.slm.inference.evaluation.Evaluation;
+import com.jmjava.slm.inference.experiment.Experiments;
+import com.jmjava.slm.inference.experiment.Experiments.Matrix;
+import com.jmjava.slm.inference.engine.ExternalEngines.CommandResult;
+import com.jmjava.slm.inference.engine.ExternalEngines.LlamaCppEngine;
+import com.jmjava.slm.inference.engine.ExternalEngines.RemoteEngine;
+import com.jmjava.slm.inference.engine.FornaxEngine;
+import com.jmjava.slm.inference.engine.Inference;
+import com.jmjava.slm.inference.reporting.Reports;
+import com.jmjava.slm.inference.telemetry.HardwareProbe;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -110,7 +110,7 @@ class OrchestrationTest {
         ModelRegistry registry = ModelRegistry.load(registryPath);
         var task = Evaluation.load(tasks).get(0);
         List<Map<String, Object>> trials = new Experiments.Runner(
-                backend -> new com.jmjava.slm.fornax.inference.ScriptedEngine(),
+                backend -> new com.jmjava.slm.inference.engine.ScriptedEngine(),
                 mode -> new Contexts.LexicalProvider(),
                 false
         ).run(matrix, registry, repo, task.taskId(), task.prompt(), HardwareProbe.capture());

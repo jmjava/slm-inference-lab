@@ -1,7 +1,7 @@
-package com.jmjava.slm.fornax.context;
+package com.jmjava.slm.inference.context;
 
-import com.jmjava.slm.fornax.inference.ExternalEngines.CommandResult;
-import com.jmjava.slm.fornax.inference.ExternalEngines.CommandRunner;
+import com.jmjava.slm.inference.engine.ExternalEngines.CommandResult;
+import com.jmjava.slm.inference.engine.ExternalEngines.CommandRunner;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

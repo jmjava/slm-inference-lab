@@ -1,4 +1,4 @@
-package com.jmjava.slm.fornax.catalog;
+package com.jmjava.slm.inference.catalog;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

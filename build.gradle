@@ -35,7 +35,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'com.jmjava.slm.fornax.FornaxCli'
+    mainClass = 'com.jmjava.slm.inference.FornaxCli'
     applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 

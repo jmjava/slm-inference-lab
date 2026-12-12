@@ -1,8 +1,8 @@
-package com.jmjava.slm.fornax.reporting;
+package com.jmjava.slm.inference.reporting;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.jmjava.slm.fornax.Versions;
+import com.jmjava.slm.inference.Versions;
 
 import java.io.IOException;
 import java.nio.file.Files;
