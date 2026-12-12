@@ -1,0 +1,39 @@
+# Metadata only. GGUF bytes stay outside git.
+# Paths match jmjava/slm-kiln config/models.example.json until an export is imported.
+host_class: halo-395
+backend: vulkan
+models:
+  - id: embabel-base
+    role: base
+    source_repo: jmjava/embabel-slm
+    source_commit: 2e85a6ad7fd1fa431208d88846cf2a6eeeabd8c4
+    artifact: models/embabel-base.gguf
+    context_window: 8192
+    gpu_layers: -1
+    backends: [fornax, llamacpp]
+    provenance: "context_window copied from slm-kiln config/models.example.json; weights are not in git"
+  - id: embabel-trained
+    role: trained
+    source_repo: jmjava/embabel-slm
+    source_commit: 2e85a6ad7fd1fa431208d88846cf2a6eeeabd8c4
+    artifact: models/embabel-lora-merged.gguf
+    context_window: 8192
+    gpu_layers: -1
+    backends: [fornax, llamacpp]
+    provenance: "Merged LoRA GGUF path from slm-kiln. Training stays in embabel-slm."
+  - id: drivine-trained
+    role: trained
+    source_repo: jmjava/drivine-slm
+    source_commit: 71587fb4f6f6d9da88277a0477a4868176c3415d
+    artifact: models/drivine-lora-merged.gguf
+    context_window: 8192
+    gpu_layers: -1
+    backends: [fornax, llamacpp]
+    provenance: "Drivine merged GGUF path from slm-kiln. Holdout scoring stays in the training repos."
+  - id: qwen3-coder-30b
+    role: generic
+    fornax_ref: qwen3-coder-30b
+    architecture: mixture-of-experts
+    parameter_count_note: "Fornax4j language-model catalogue: Qwen3-Coder 30B-A3B Instruct, about 3B active. Exact counts are not stored."
+    backends: [fornax]
+    provenance: "Catalogue alias in fornax-llama 0.3.15. Benchmark runs do not download it unless --allow-download is set."

@@ -1,0 +1,7 @@
+# Operator notes for the primary node. Discovery reads the live machine; this file is not a measurement.
+name: geekom-a9-mega
+cpu: AMD Ryzen AI Max+ 395
+memory: 128 GB unified
+gpu: Radeon 8060S
+os: Ubuntu
+role: primary-inference
