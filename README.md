@@ -1,15 +1,15 @@
-# slm-fornax
+# slm-inference-lab
 
-Local inference and benchmark runner for Embabel and Drivine GGUFs. Inference goes through Fornax4j (`org.fornax4j:fornax-llama:0.3.15`). Training stays in [embabel-slm](https://github.com/jmjava/embabel-slm) and [drivine-slm](https://github.com/jmjava/drivine-slm). Graphify, when installed, is the code graph. [slm-setup](https://github.com/jmjava/slm-setup) remains the Ollama MCP bridge.
+Local inference and benchmark runner for Embabel and Drivine GGUFs. Inference goes through Fornax4j (`org.fornax4j:fornax-llama:0.3.15`, class `org.liberationdata.fornax.llama.LlamaModel`). Training stays in [embabel-slm](https://github.com/jmjava/embabel-slm) and [drivine-slm](https://github.com/jmjava/drivine-slm). Graphify, when installed, is the code graph. [slm-setup](https://github.com/jmjava/slm-setup) remains the Ollama MCP bridge.
 
-`jmjava/slm-kiln` is the previous runner. It still imports `org.liberationdata.kiln`. This project is the retarget onto Fornax.
+`jmjava/slm-kiln` is the previous runner. It still imports `org.liberationdata.kiln`. This project calls Fornax instead.
 
-The git repository may still be named `slm-inference-lab`. The software name is slm-fornax.
+Java sources are in `com.jmjava.slm.inference`. The entry point is `com.jmjava.slm.inference.FornaxCli`. Fornax, llama.cpp, and HTTP adapters are in `com.jmjava.slm.inference.engine`. The Gradle project name, and the name written on reports, is `slm-fornax`.
 
 ## Requirements
 
 - Java 22 or newer (Fornax's FFM API)
-- A local GGUF registered with `slm-fornax models import` (weights are not committed)
+- A local GGUF registered with `./gradlew run --args='models import --id ID --gguf PATH'` (weights are not committed)
 - Optional: `graphify` on `PATH`, `llama-cli` on `PATH`
 
 Linux x86_64 Vulkan natives are on the `run` classpath only (`org.fornax4j:fornax-natives-linux-x86_64-vulkan:0.3.15`). Tests do not download that jar.
