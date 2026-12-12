@@ -1,0 +1,21 @@
+# Cells A–L from the research plan. Missing GGUFs are skipped with a reason.
+dataset: "jmjava/embabel-slm@2e85a6ad benchmark/specs (held out of this repo)"
+seed: 20260227
+repetitions: 1
+max_tokens: 512
+context_budgets: [2048, 4096, 8192, 16384, 32768, 65536]
+concurrency: [1, 2, 4, 8]
+backends: [fornax, llamacpp]
+experiments:
+  - {id: A, model: embabel-base, retrieval: full, cache: cold, speculation: off}
+  - {id: B, model: embabel-trained, retrieval: full, cache: cold, speculation: off}
+  - {id: C, model: embabel-trained, retrieval: lexical, cache: cold, speculation: off}
+  - {id: D, model: embabel-trained, retrieval: graphify, cache: cold, speculation: off}
+  - {id: E, model: embabel-trained, retrieval: full, cache: warm, speculation: off}
+  - {id: F, model: embabel-trained, retrieval: graphify, cache: warm, speculation: off}
+  - {id: G, model: embabel-trained, retrieval: graphify, cache: cold, speculation: on}
+  - {id: H, model: embabel-trained, retrieval: graphify, cache: warm, speculation: on}
+  - {id: I, model: embabel-base, retrieval: graphify, cache: warm, speculation: off}
+  - {id: J, model: qwen3-coder-30b, retrieval: graphify, cache: warm, speculation: off}
+  - {id: K, model: embabel-trained, retrieval: minimal, cache: warm, speculation: off}
+  - {id: L, model: embabel-trained, retrieval: hybrid, cache: warm, speculation: on}

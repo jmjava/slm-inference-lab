@@ -1,0 +1,15 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+models/*.gguf
+models/**/*.gguf
+results/**
+!results/README.md
+*.log
+.venv/
+graphify-out/

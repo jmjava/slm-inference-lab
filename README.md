@@ -1,1 +1,38 @@
-# slm-inference-lab
+# slm-fornax
+
+Local inference and benchmark runner for Embabel and Drivine GGUFs. Inference goes through Fornax4j (`org.fornax4j:fornax-llama:0.3.15`). Training stays in [embabel-slm](https://github.com/jmjava/embabel-slm) and [drivine-slm](https://github.com/jmjava/drivine-slm). Graphify, when installed, is the code graph. [slm-setup](https://github.com/jmjava/slm-setup) remains the Ollama MCP bridge.
+
+`jmjava/slm-kiln` is the previous runner. It still imports `org.liberationdata.kiln`. This project is the retarget onto Fornax.
+
+The git repository may still be named `slm-inference-lab`. The software name is slm-fornax.
+
+## Requirements
+
+- Java 22 or newer (Fornax's FFM API)
+- A local GGUF registered with `slm-fornax models import` (weights are not committed)
+- Optional: `graphify` on `PATH`, `llama-cli` on `PATH`
+
+Linux x86_64 Vulkan natives are on the `run` classpath only (`org.fornax4j:fornax-natives-linux-x86_64-vulkan:0.3.15`). Tests do not download that jar.
+
+## Commands
+
+```bash
+./gradlew run --args='doctor'
+./gradlew run --args='models list'
+./gradlew run --args='models import --id embabel-trained --gguf /path/to/model.gguf'
+./gradlew run --args='benchmark run --matrix configs/experiments/research.yaml --out results/latest'
+./gradlew run --args='hardware discover'
+./gradlew run --args='cache inspect'
+```
+
+`configs/experiments/research.yaml` is the A–L matrix. Cells whose GGUF is missing are skipped and the reason is written into the report. Speculation cells are skipped on Fornax because fornax-llama 0.3.15 has no speculative-decoding API. Cache-hit counters stay unavailable. See [docs/discovery.md](docs/discovery.md).
+
+Held-out prompts are not copied here. Score a checkout with `--tasks /path/to/embabel-slm/benchmark/specs`.
+
+## Tests
+
+```bash
+./gradlew test
+```
+
+The scripted backend is for tests. Pass `--allow-scripted` or the run is refused. Those rows are marked synthetic.

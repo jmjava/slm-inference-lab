@@ -1,0 +1,2 @@
+# OpenAI-compatible endpoint. Cache counters are recorded only when the JSON includes them.
+base_url: ""

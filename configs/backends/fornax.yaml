@@ -1,0 +1,5 @@
+backend: fornax
+library: org.fornax4j:fornax-llama:0.3.15
+natives: org.fornax4j:fornax-natives-linux-x86_64-vulkan:0.3.15
+gpu_layers: -1
+requires_java: 22
