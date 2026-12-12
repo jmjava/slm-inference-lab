@@ -1,21 +1,21 @@
-package com.jmjava.slm.fornax.experiment;
+package com.jmjava.slm.inference.experiment;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.jmjava.slm.fornax.Quantity;
-import com.jmjava.slm.fornax.catalog.ModelRegistry;
-import com.jmjava.slm.fornax.catalog.ModelRegistry.ModelRecord;
-import com.jmjava.slm.fornax.context.Contexts;
-import com.jmjava.slm.fornax.context.Contexts.Bundle;
-import com.jmjava.slm.fornax.context.Contexts.Mode;
-import com.jmjava.slm.fornax.context.Contexts.Provider;
-import com.jmjava.slm.fornax.inference.Inference;
-import com.jmjava.slm.fornax.inference.Inference.CachePolicy;
-import com.jmjava.slm.fornax.inference.Inference.Engine;
-import com.jmjava.slm.fornax.inference.Inference.Generation;
-import com.jmjava.slm.fornax.inference.Inference.Sampling;
-import com.jmjava.slm.fornax.inference.Inference.Speculation;
+import com.jmjava.slm.inference.Quantity;
+import com.jmjava.slm.inference.catalog.ModelRegistry;
+import com.jmjava.slm.inference.catalog.ModelRegistry.ModelRecord;
+import com.jmjava.slm.inference.context.Contexts;
+import com.jmjava.slm.inference.context.Contexts.Bundle;
+import com.jmjava.slm.inference.context.Contexts.Mode;
+import com.jmjava.slm.inference.context.Contexts.Provider;
+import com.jmjava.slm.inference.engine.Inference;
+import com.jmjava.slm.inference.engine.Inference.CachePolicy;
+import com.jmjava.slm.inference.engine.Inference.Engine;
+import com.jmjava.slm.inference.engine.Inference.Generation;
+import com.jmjava.slm.inference.engine.Inference.Sampling;
+import com.jmjava.slm.inference.engine.Inference.Speculation;
 
 import java.io.IOException;
 import java.nio.file.Files;

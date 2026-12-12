@@ -1,9 +1,9 @@
-package com.jmjava.slm.fornax.inference;
+package com.jmjava.slm.inference.engine;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jmjava.slm.fornax.Quantity;
-import com.jmjava.slm.fornax.catalog.ModelRegistry.ModelRecord;
+import com.jmjava.slm.inference.Quantity;
+import com.jmjava.slm.inference.catalog.ModelRegistry.ModelRecord;
 
 import java.io.IOException;
 import java.net.URI;

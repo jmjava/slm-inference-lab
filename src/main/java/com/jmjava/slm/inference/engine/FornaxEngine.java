@@ -1,8 +1,8 @@
-package com.jmjava.slm.fornax.inference;
+package com.jmjava.slm.inference.engine;
 
-import com.jmjava.slm.fornax.Quantity;
-import com.jmjava.slm.fornax.Versions;
-import com.jmjava.slm.fornax.catalog.ModelRegistry.ModelRecord;
+import com.jmjava.slm.inference.Quantity;
+import com.jmjava.slm.inference.Versions;
+import com.jmjava.slm.inference.catalog.ModelRegistry.ModelRecord;
 import org.liberationdata.fornax.llama.LlamaModel;
 
 import java.util.List;

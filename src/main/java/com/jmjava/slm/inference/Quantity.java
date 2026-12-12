@@ -1,4 +1,4 @@
-package com.jmjava.slm.fornax;
+package com.jmjava.slm.inference;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

@@ -1,6 +1,6 @@
-package com.jmjava.slm.fornax.telemetry;
+package com.jmjava.slm.inference.telemetry;
 
-import com.jmjava.slm.fornax.Quantity;
+import com.jmjava.slm.inference.Quantity;
 
 import java.io.IOException;
 import java.nio.file.Files;

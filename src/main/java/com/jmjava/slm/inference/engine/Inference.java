@@ -1,7 +1,7 @@
-package com.jmjava.slm.fornax.inference;
+package com.jmjava.slm.inference.engine;
 
-import com.jmjava.slm.fornax.Quantity;
-import com.jmjava.slm.fornax.catalog.ModelRegistry.ModelRecord;
+import com.jmjava.slm.inference.Quantity;
+import com.jmjava.slm.inference.catalog.ModelRegistry.ModelRecord;
 
 import java.util.ArrayList;
 import java.util.List;

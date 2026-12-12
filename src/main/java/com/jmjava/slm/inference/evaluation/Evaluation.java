@@ -1,8 +1,8 @@
-package com.jmjava.slm.fornax.evaluation;
+package com.jmjava.slm.inference.evaluation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jmjava.slm.fornax.Quantity;
+import com.jmjava.slm.inference.Quantity;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
