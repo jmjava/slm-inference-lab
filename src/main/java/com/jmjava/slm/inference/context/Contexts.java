@@ -1,5 +1,8 @@
 package com.jmjava.slm.inference.context;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jmjava.slm.inference.Versions;
 import com.jmjava.slm.inference.engine.ExternalEngines.CommandResult;
 import com.jmjava.slm.inference.engine.ExternalEngines.CommandRunner;
 
@@ -239,11 +242,109 @@ public final class Contexts {
         }
     }
 
+    /**
+     * Graphify through its Python library ({@code graphifyy}), not the {@code graphify} executable.
+     * Indexing calls the public extract/build API. Query calls {@code graphify.serve._query_graph_text},
+     * the function the CLI uses. A missing package is a failed command, not an empty retrieval.
+     */
+    public static final class GraphifyPythonProvider implements Provider {
+        private final CommandRunner commands;
+        private final String python;
+        private final Path script;
+        private final boolean update;
+
+        public GraphifyPythonProvider(CommandRunner commands, String python, Path script, boolean update) {
+            this.commands = commands;
+            this.python = python;
+            this.script = script;
+            this.update = update;
+        }
+
+        @Override
+        public Mode mode() {
+            return Mode.GRAPHIFY;
+        }
+
+        @Override
+        public Bundle retrieve(Path root, String question, int tokenBudgetHeuristic) {
+            long indexStarted = System.nanoTime();
+            String indexCommand = update ? "reindex" : "index";
+            CommandResult indexed = run(List.of(python, script.toString(), indexCommand, "--root", root.toString()), 600);
+            if (indexed.exitCode() != 0) {
+                throw new IllegalStateException("graphify python client exit " + indexed.exitCode() + ": " + tail(indexed.stderr()));
+            }
+            long indexMs = (System.nanoTime() - indexStarted) / 1_000_000L;
+            long queryStarted = System.nanoTime();
+            int depth = 2;
+            CommandResult query = run(List.of(
+                    python, script.toString(), "query",
+                    "--root", root.toString(),
+                    "--question", question,
+                    "--budget", Integer.toString(tokenBudgetHeuristic),
+                    "--depth", Integer.toString(depth)
+            ), 120);
+            long queryMs = (System.nanoTime() - queryStarted) / 1_000_000L;
+            JsonNode payload = query.exitCode() == 0 ? clientPayload(query.stdout()) : null;
+            String queryText = payload == null ? "" : payload.path("query_text").asText("");
+            StringBuilder citations = new StringBuilder(queryText);
+            if (payload != null) {
+                for (JsonNode file : payload.withArray("source_files")) {
+                    citations.append('\n').append(file.asText());
+                }
+            }
+            Resolved resolved = resolveCitations(root, citations.toString(), tokenBudgetHeuristic);
+            Boolean fresh = freshness(root);
+            List<String> notes = new ArrayList<>();
+            notes.add("graphify python client " + Versions.GRAPHIFY_PYTHON
+                    + " (Graphify-Labs/graphify @" + Versions.GRAPHIFY_COMMIT + ")");
+            notes.add("index uses graphify.extract, build_from_json, and to_json; no LLM backend is selected");
+            notes.add("query uses graphify.serve._query_graph_text, the CLI query function");
+            notes.add("reindex is a full code extract; the CLI incremental updater is not called");
+            notes.add("cited paths that are not files on disk were dropped");
+            notes.add("query budget " + tokenBudgetHeuristic + " and depth " + depth + " were passed to the client");
+            if (query.exitCode() != 0) {
+                notes.add("graphify python query exit " + query.exitCode() + "; retrieved only paths that still resolved");
+            } else if (payload != null && !payload.path("matched").asBoolean(true)) {
+                notes.add("graphify python query reported no match");
+            }
+            return new Bundle(resolved.text(), resolved.provenance(), queryMs, indexMs,
+                    resolved.originalChars(), resolved.text().length(), notes, fresh);
+        }
+
+        private CommandResult run(List<String> command, long timeoutSeconds) {
+            try {
+                return commands.run(command, timeoutSeconds);
+            } catch (IOException | InterruptedException e) {
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new IllegalStateException("graphify python client is not runnable (" + python + ")", e);
+            }
+        }
+    }
+
+    public static JsonNode clientPayload(String stdout) {
+        String json = "";
+        for (String line : stdout.split("\\R")) {
+            if (line.startsWith("{")) {
+                json = line;
+            }
+        }
+        if (json.isEmpty()) {
+            throw new IllegalStateException("graphify python client returned no JSON object");
+        }
+        try {
+            return new ObjectMapper().readTree(json);
+        } catch (IOException e) {
+            throw new IllegalStateException("graphify python client returned unreadable JSON", e);
+        }
+    }
+
     public static final class HybridProvider implements Provider {
-        private final GraphifyProvider graphify;
+        private final Provider graphify;
         private final LexicalProvider lexical = new LexicalProvider();
 
-        public HybridProvider(GraphifyProvider graphify) {
+        public HybridProvider(Provider graphify) {
             this.graphify = graphify;
         }
 

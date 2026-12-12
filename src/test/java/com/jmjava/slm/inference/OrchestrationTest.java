@@ -7,6 +7,7 @@ import com.jmjava.slm.inference.evaluation.Evaluation;
 import com.jmjava.slm.inference.experiment.Experiments;
 import com.jmjava.slm.inference.experiment.Experiments.Matrix;
 import com.jmjava.slm.inference.engine.ExternalEngines.CommandResult;
+import com.jmjava.slm.inference.engine.ExternalEngines.CommandRunner;
 import com.jmjava.slm.inference.engine.ExternalEngines.LlamaCppEngine;
 import com.jmjava.slm.inference.engine.ExternalEngines.RemoteEngine;
 import com.jmjava.slm.inference.engine.FornaxEngine;
@@ -162,6 +163,51 @@ class OrchestrationTest {
         Contexts.Resolved resolved = Contexts.resolveCitations(repo, "see src/Real.java and src/Missing.java", 2000);
         assertEquals(List.of("src/Real.java"), resolved.provenance());
         assertTrue(resolved.text().contains("class Real"));
+    }
+
+    @Test
+    void graphifyPythonClientDropsMissingFiles() throws Exception {
+        Path repo = temp.resolve("repo");
+        Files.createDirectories(repo.resolve("src"));
+        Files.writeString(repo.resolve("src/Real.java"), "class Real {}\n");
+        List<List<String>> calls = new java.util.ArrayList<>();
+        CommandRunner runner = (command, timeoutSeconds) -> {
+            calls.add(command);
+            if ("query".equals(command.get(2))) {
+                return new CommandResult(0, """
+                        graphify library log
+                        {"action":"query","query_text":"see src/Real.java","source_files":["src/Real.java","src/Missing.java"],"matched":true}
+                        """, "");
+            }
+            return new CommandResult(0, "{\"action\":\"reindex\",\"incremental\":false}\n", "");
+        };
+        var provider = new Contexts.GraphifyPythonProvider(runner, "python3", Path.of("python/graphify_client.py"), true);
+        Contexts.Bundle bundle = provider.retrieve(repo, "where is Real", 2000);
+        assertEquals(List.of("src/Real.java"), bundle.provenance());
+        assertTrue(bundle.text().contains("class Real"));
+        assertEquals(List.of("python3", "python/graphify_client.py", "reindex"), calls.get(0).subList(0, 3));
+        assertEquals("query", calls.get(1).get(2));
+        assertEquals("2000", calls.get(1).get(calls.get(1).indexOf("--budget") + 1));
+        assertTrue(bundle.notes().stream().anyMatch(note -> note.contains(Versions.GRAPHIFY_PYTHON)));
+    }
+
+    @Test
+    void graphifyPythonClientUsageDoesNotImportTheLibrary() throws Exception {
+        Process process = new ProcessBuilder("python3", "python/graphify_client.py")
+                .redirectErrorStream(true)
+                .start();
+        String output = new String(process.getInputStream().readAllBytes());
+        assertEquals(2, process.waitFor());
+        assertFalse(output.toLowerCase().contains("modulenotfounderror"));
+    }
+
+    @Test
+    void unknownGraphifyClientIsRefused() {
+        int code = FornaxCli.execute(new String[]{
+                "index", "build", "--root", temp.toString(), "--graphify-client", "library"
+        }, new java.io.PrintStream(java.io.OutputStream.nullOutputStream()),
+                new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        assertEquals(1, code);
     }
 
     @Test

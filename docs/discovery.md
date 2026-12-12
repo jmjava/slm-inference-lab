@@ -59,6 +59,8 @@ Code-only extraction is local tree-sitter and needs no API key:
 
 Queries read `graph.json` locally. Documents, PDFs, and images need a configured LLM unless `--code-only` is set. slm-fornax always passes `--code-only` for indexing.
 
+`--graphify-client python` is optional. It runs `python/graphify_client.py` against the `graphify` import from PyPI package `graphifyy` 0.9.129 (the release at the commit above). Indexing calls `extract`, `build_from_json`, and `to_json`. Query calls `graphify.serve._query_graph_text`, the same function the CLI uses. The script does not implement its own traversal. Index update on this path is a full code re-extract (`incremental: false`), not `graphify update`. The CLI stays the default.
+
 Cited paths that are not files on disk are dropped, and the file bytes are read after the query. Graphify is not treated as the current source. `GRAPHIFY_CLAUDE_PROMPT_CACHE` is an extraction-backend switch for Claude. It is not Fornax prompt-cache instrumentation.
 
 Graphify's tree-sitter edges are calls, imports, and inheritance. There is no separate Spring DI, Spring Security, or Embabel-agent extractor. Lexical search can match those words when they occur in source text. That is labeled as lexical overlap.
@@ -69,7 +71,7 @@ Graphify's tree-sitter edges are calls, imports, and inheritance. There is no se
 | --- | --- |
 | GGUF inference | Fornax4j, called by slm-fornax |
 | Training and held-out task definitions | embabel-slm, drivine-slm |
-| Code graph | Graphify CLI |
+| Code graph | Graphify CLI by default; optional Python client `graphifyy` 0.9.129 |
 | MCP to Cursor | slm-setup (Ollama), unchanged |
 | Experiment matrix, telemetry, reports | slm-fornax |
 

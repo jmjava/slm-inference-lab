@@ -12,4 +12,5 @@ results/**
 !results/README.md
 *.log
 .venv/
+__pycache__/
 graphify-out/
