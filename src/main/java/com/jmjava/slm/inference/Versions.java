@@ -10,6 +10,9 @@ public final class Versions {
     /** Previous runner. It still imports org.liberationdata.kiln at this commit. */
     public static final String PREVIOUS_RUNNER_REPO = "jmjava/slm-kiln";
     public static final String PREVIOUS_RUNNER_COMMIT = "a1042217eb206aff465f55db0419409d8184d114";
+    /** PyPI distribution of Graphify-Labs/graphify at GRAPHIFY_COMMIT. Import name is graphify. */
+    public static final String GRAPHIFY_PYTHON = "graphifyy==0.9.129";
+    public static final String GRAPHIFY_COMMIT = "464e551a0dea57f821965c5b2085ab0aa99dfc53";
 
     private Versions() {
     }

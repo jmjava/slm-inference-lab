@@ -89,6 +89,7 @@ public final class FornaxCli {
             out.println("fornax-llama classes: absent");
         }
         out.println("graphify: " + (binaryOnPath("graphify") ? "on PATH" : "absent"));
+        out.println("graphify python: " + graphifyPythonStatus());
         out.println("llama-cli: " + (binaryOnPath("llama-cli") ? "on PATH" : "absent"));
         if (Files.isRegularFile(registryPath)) {
             ModelRegistry registry = ModelRegistry.load(registryPath);
@@ -153,7 +154,7 @@ public final class FornaxCli {
 
     private static int index(Args parsed, boolean update, PrintStream out) {
         Path root = Path.of(parsed.option("root", "."));
-        var provider = new Contexts.GraphifyProvider(new ProcessCommandRunner(), parsed.option("graphify", "graphify"), update);
+        var provider = graphifyProvider(parsed, update);
         Contexts.Bundle bundle = provider.retrieve(root, parsed.option("question", "main types"), 2000);
         out.println("index_ms=" + bundle.indexMs());
         out.println("retrieval_ms=" + bundle.retrievalMs());
@@ -266,15 +267,46 @@ public final class FornaxCli {
     }
 
     private static Experiments.ProviderFactory providerFactory(Args parsed) {
-        String graphify = parsed.option("graphify", "graphify");
         return mode -> switch (mode) {
             case FULL -> new Contexts.FullProvider();
             case LEXICAL -> new Contexts.LexicalProvider();
             case EMBEDDING -> new Contexts.EmbeddingProvider();
             case MINIMAL -> new Contexts.MinimalProvider();
-            case GRAPHIFY -> new Contexts.GraphifyProvider(new ProcessCommandRunner(), graphify, false);
-            case HYBRID -> new Contexts.HybridProvider(new Contexts.GraphifyProvider(new ProcessCommandRunner(), graphify, false));
+            case GRAPHIFY -> graphifyProvider(parsed, false);
+            case HYBRID -> new Contexts.HybridProvider(graphifyProvider(parsed, false));
         };
+    }
+
+    private static Contexts.Provider graphifyProvider(Args parsed, boolean update) {
+        String client = parsed.option("graphify-client", "cli");
+        if ("cli".equals(client)) {
+            return new Contexts.GraphifyProvider(new ProcessCommandRunner(), parsed.option("graphify", "graphify"), update);
+        }
+        if ("python".equals(client)) {
+            return new Contexts.GraphifyPythonProvider(
+                    new ProcessCommandRunner(),
+                    parsed.option("python", "python3"),
+                    Path.of(parsed.option("graphify-client-script", "python/graphify_client.py")),
+                    update);
+        }
+        throw new IllegalArgumentException("unknown --graphify-client " + client + " (cli or python)");
+    }
+
+    private static String graphifyPythonStatus() {
+        try {
+            var result = new ProcessCommandRunner().run(List.of(
+                    "python3", "-c",
+                    "import importlib.metadata as m; print(m.version('graphifyy'), end='')"
+            ), 20);
+            if (result.exitCode() == 0 && !result.stdout().isBlank()) {
+                return "graphifyy " + result.stdout().trim();
+            }
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return "absent (" + Versions.GRAPHIFY_PYTHON + ")";
     }
 
     @SuppressWarnings("unchecked")
@@ -308,8 +340,8 @@ public final class FornaxCli {
                 slm-fornax doctor
                 slm-fornax models list
                 slm-fornax models import --id ID --gguf PATH
-                slm-fornax index build --root PATH
-                slm-fornax index update --root PATH
+                slm-fornax index build --root PATH [--graphify-client python]
+                slm-fornax index update --root PATH [--graphify-client python]
                 slm-fornax benchmark run --matrix FILE [--tasks DIR] [--out DIR]
                 slm-fornax benchmark compare --report FILE --left ID --right ID
                 slm-fornax benchmark report --in FILE
