@@ -295,6 +295,72 @@ class OrchestrationTest {
         assertFalse(engine.capabilities().speculation());
     }
 
+    @Test
+    void everyExamTaskIsScoredAndFormattingIsNotAFailure() throws Exception {
+        String answer = "public class Client {\n    public void run() { return; }\n}\n";
+        Path registry = temp.resolve("registry.yaml");
+        Files.writeString(registry, """
+                models:
+                  - id: qwen
+                    role: generic
+                    context_window: 8192
+                    scripted_response: |
+                      public class Client {
+                          public void run() { return; }
+                      }
+                """);
+        Path matrix = temp.resolve("matrix.yaml");
+        Files.writeString(matrix, """
+                dataset: sealed-exam
+                seed: 1
+                repetitions: 1
+                max_tokens: 64
+                context_budgets: [2048]
+                concurrency: [1]
+                backends: [scripted]
+                experiments:
+                  - {id: S, model: qwen, retrieval: minimal, cache: cold, speculation: off}
+                """);
+        Path tasks = temp.resolve("tasks");
+        Files.createDirectories(tasks.resolve("exam-1"));
+        Files.createDirectories(tasks.resolve("exam-2"));
+        Files.writeString(tasks.resolve("exam-1/candidate.json"), """
+                {"task_id":"exam-1","prompt":"Write Client.","spec":{"checks":[
+                  {"type":"file_equals","path":"answer.txt","expected_content":"public class Client {\\n    public void run() { return; }\\n}\\n"}
+                ]}}
+                """);
+        Files.writeString(tasks.resolve("exam-2/candidate.json"), """
+                {"task_id":"exam-2","prompt":"Write Other.","spec":{"checks":[
+                  {"type":"file_equals","path":"answer.txt","expected_content":"public class Other {}\\n"}
+                ]}}
+                """);
+        assertTrue(Evaluation.sameText("\n    public class Client {\n        public void run() { return; }\n    }\n", answer));
+        assertFalse(Evaluation.sameText(answer.replace("Client", "ClientBroken"), answer));
+        List<Evaluation.TaskCase> loaded = Evaluation.load(tasks);
+        assertEquals(List.of("exam-1", "exam-2"), loaded.stream().map(Evaluation.TaskCase::taskId).toList());
+        assertEquals("slm-test-gen", loaded.get(0).source());
+
+        Path out = temp.resolve("scores");
+        int code = FornaxCli.execute(new String[]{
+                "benchmark", "run",
+                "--matrix", matrix.toString(),
+                "--registry", registry.toString(),
+                "--tasks", tasks.toString(),
+                "--root", temp.toString(),
+                "--out", out.toString(),
+                "--allow-scripted"
+        }, new java.io.PrintStream(java.io.OutputStream.nullOutputStream()),
+                new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        assertEquals(0, code);
+        var document = new com.fasterxml.jackson.databind.ObjectMapper().readTree(out.resolve("report.json").toFile());
+        var trials = document.get("trials");
+        assertEquals(2, trials.size());
+        assertEquals(true, trials.get(0).path("score").path("passed").asBoolean());
+        assertEquals("exam-1", trials.get(0).path("score").path("task_id").asText());
+        assertEquals(false, trials.get(1).path("score").path("passed").asBoolean());
+        assertEquals("exam-2", trials.get(1).path("task_id").asText());
+    }
+
     private static String metric(Map<String, Object> row, String field) {
         Object value = row.get(field);
         assertTrue(value instanceof Map<?, ?>, field);

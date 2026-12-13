@@ -177,24 +177,18 @@ public final class FornaxCli {
         String question = parsed.option("prompt", "Write a Java greeting method.");
         String taskId = "prompt";
         List<TaskCase> tasks = Evaluation.load(parsed.has("tasks") ? Path.of(parsed.option("tasks", "")) : null);
-        if (!tasks.isEmpty()) {
-            question = tasks.get(0).prompt();
-            taskId = tasks.get(0).taskId();
-        }
         EngineFactory engines = backend -> createEngine(backend, allowScripted, parsed);
         var providers = providerFactory(parsed);
-        List<Map<String, Object>> trials = new Runner(engines, providers, allowDownload)
-                .run(matrix, registry, repository, taskId, question, HardwareProbe.capture());
-        if (!tasks.isEmpty()) {
-            TaskCase task = tasks.get(0);
-            for (Map<String, Object> trial : trials) {
-                if ("RAN".equals(trial.get("status"))) {
-                    trial.put("score", Evaluation.score(task, String.valueOf(trial.get("text"))));
-                } else {
-                    trial.put("score", Map.of("passed", false, "reason", "trial did not run"));
-                }
-            }
-        }
+        List<Map<String, Object>> trials = runTasks(
+                new Runner(engines, providers, allowDownload),
+                matrix,
+                registry,
+                repository,
+                tasks,
+                taskId,
+                question,
+                HardwareProbe.capture()
+        );
         boolean synthetic = trials.stream().anyMatch(trial -> Boolean.TRUE.equals(trial.get("synthetic")));
         Map<String, Object> document = new LinkedHashMap<>();
         document.put("header", Reports.header(matrix.dataset(), HardwareProbe.capture()));
@@ -205,6 +199,33 @@ public final class FornaxCli {
         long skipped = trials.stream().filter(trial -> "SKIPPED".equals(trial.get("status"))).count();
         out.println("wrote " + output + " ran=" + ran + " skipped=" + skipped);
         return 0;
+    }
+
+    static List<Map<String, Object>> runTasks(
+            Runner runner,
+            Matrix matrix,
+            ModelRegistry registry,
+            Path repository,
+            List<TaskCase> tasks,
+            String taskId,
+            String question,
+            Map<String, Object> hardware
+    ) {
+        if (tasks.isEmpty()) {
+            return runner.run(matrix, registry, repository, taskId, question, hardware);
+        }
+        List<Map<String, Object>> trials = new ArrayList<>();
+        for (TaskCase task : tasks) {
+            for (Map<String, Object> trial : runner.run(matrix, registry, repository, task.taskId(), task.prompt(), hardware)) {
+                if ("RAN".equals(trial.get("status"))) {
+                    trial.put("score", Evaluation.score(task, String.valueOf(trial.get("text"))));
+                } else {
+                    trial.put("score", Map.of("task_id", task.taskId(), "passed", false, "reason", "trial did not run"));
+                }
+                trials.add(trial);
+            }
+        }
+        return trials;
     }
 
     private static int benchmarkCompare(Args parsed, PrintStream out) throws IOException {

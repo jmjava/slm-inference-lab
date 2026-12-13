@@ -40,7 +40,9 @@ The matrix lists 2048, 4096, 8192, 16384, 32768, and 65536. A budget above the r
 
 ## Tasks
 
-Pass `--tasks` to a directory of embabel-slm spec JSON or drivine-slm task JSON. This repo does not copy held-out prompts. Confirmatory oracles stay in the training repositories.
+Pass `--tasks` to a directory of embabel-slm spec JSON, drivine-slm task JSON, or `slm-test-gen` exam folders (`exam-N/candidate.json`). Every file is a separate prompt. This repo does not copy held-out prompts.
+
+A `file_equals` check compares the model text with `expected_content` after stripping each line and dropping blank lines. Indentation and blank lines still pass. A changed token fails. Regex `structure_checks` and optional `javac` still run when the task asks for them.
 
 ## Order
 

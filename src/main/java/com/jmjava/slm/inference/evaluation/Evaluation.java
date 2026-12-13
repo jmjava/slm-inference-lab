@@ -32,20 +32,35 @@ public final class Evaluation {
     public record RegexCheck(String pattern, String message) {
     }
 
-    public record TaskCase(String taskId, String source, String prompt, boolean compile, List<RegexCheck> structureChecks) {
+    public record TaskCase(
+            String taskId,
+            String source,
+            String prompt,
+            boolean compile,
+            List<RegexCheck> structureChecks,
+            List<String> expectedTexts
+    ) {
     }
 
     public static List<TaskCase> load(Path directory) throws IOException {
         if (directory == null || !Files.isDirectory(directory)) {
             return List.of();
         }
-        List<TaskCase> tasks = new ArrayList<>();
+        List<Path> files = new ArrayList<>();
         try (var stream = Files.list(directory)) {
-            List<Path> files = stream.filter(path -> path.getFileName().toString().endsWith(".json")).sorted().toList();
-            ObjectMapper mapper = new ObjectMapper();
-            for (Path file : files) {
-                tasks.add(parse(mapper.readTree(file.toFile())));
+            for (Path path : stream.toList()) {
+                if (Files.isRegularFile(path) && path.getFileName().toString().endsWith(".json")) {
+                    files.add(path);
+                } else if (Files.isDirectory(path) && Files.isRegularFile(path.resolve("candidate.json"))) {
+                    files.add(path.resolve("candidate.json"));
+                }
             }
+        }
+        files.sort(java.util.Comparator.comparing(Path::toString));
+        List<TaskCase> tasks = new ArrayList<>();
+        ObjectMapper mapper = new ObjectMapper();
+        for (Path file : files) {
+            tasks.add(parse(mapper.readTree(file.toFile())));
         }
         return tasks;
     }
@@ -55,15 +70,33 @@ public final class Evaluation {
         if (taskId == null) {
             throw new IllegalArgumentException("task json missing task_id");
         }
-        String source = node.has("task_spec_version") ? "drivine-task" : "embabel-spec";
-        boolean compile = node.path("checks").path("compile").asBoolean(false);
+        String source = node.has("task_spec_version") ? "drivine-task" : node.has("spec") ? "slm-test-gen" : "embabel-spec";
+        boolean compile = node.path("checks").isObject() && node.path("checks").path("compile").asBoolean(false);
         List<RegexCheck> checks = new ArrayList<>();
         for (JsonNode check : node.withArray("structure_checks")) {
             if ("regex".equals(check.path("kind").asText())) {
                 checks.add(new RegexCheck(check.path("pattern").asText(), check.path("message").asText("regex failed")));
             }
         }
-        return new TaskCase(taskId, source, text(node, "prompt") == null ? "" : text(node, "prompt"), compile, List.copyOf(checks));
+        List<String> expected = new ArrayList<>();
+        collectExpected(node.get("checks"), expected);
+        collectExpected(node.path("spec").get("checks"), expected);
+        return new TaskCase(
+                taskId,
+                source,
+                text(node, "prompt") == null ? "" : text(node, "prompt"),
+                compile,
+                List.copyOf(checks),
+                List.copyOf(expected)
+        );
+    }
+
+    /**
+     * True when the texts differ only by formatting. Each line is stripped and blank lines are
+     * dropped. A changed token is a different answer.
+     */
+    public static boolean sameText(String actual, String expected) {
+        return formatted(actual).equals(formatted(expected));
     }
 
     public static Map<String, Object> score(TaskCase task, String modelText) {
@@ -78,17 +111,53 @@ public final class Evaluation {
         }
         row.put("structure_pass", failures.isEmpty());
         row.put("structure_failures", failures);
+        List<String> textFailures = new ArrayList<>();
+        for (String expected : task.expectedTexts()) {
+            if (!sameText(modelText, expected)) {
+                textFailures.add("answer differs by a token");
+            }
+        }
+        row.put("text_pass", textFailures.isEmpty());
+        row.put("text_failures", textFailures);
+        boolean checksPass = failures.isEmpty() && textFailures.isEmpty();
         if (!task.compile()) {
             row.put("compilation", Quantity.unavailable("task does not request compilation").toMap());
-            row.put("passed", failures.isEmpty());
+            row.put("passed", checksPass);
             return row;
         }
         Compile compile = compileJava(modelText == null ? "" : modelText);
         row.put("compilation", compile.quantity().toMap());
         row.put("compiler_output", compile.output());
-        row.put("passed", failures.isEmpty() && compile.quantity().availability() == Quantity.Availability.MEASURED
+        row.put("passed", checksPass && compile.quantity().availability() == Quantity.Availability.MEASURED
                 && compile.quantity().value() == 1.0);
         return row;
+    }
+
+    private static void collectExpected(JsonNode checks, List<String> expected) {
+        if (checks == null || !checks.isArray()) {
+            return;
+        }
+        for (JsonNode check : checks) {
+            if ("file_equals".equals(check.path("type").asText()) && check.hasNonNull("expected_content")) {
+                expected.add(check.get("expected_content").asText());
+            }
+        }
+    }
+
+    private static String formatted(String text) {
+        String normalized = (text == null ? "" : text).replace("\r\n", "\n").replace("\r", "\n");
+        StringBuilder out = new StringBuilder();
+        for (String line : normalized.split("\n", -1)) {
+            String stripped = line.strip();
+            if (stripped.isEmpty()) {
+                continue;
+            }
+            if (!out.isEmpty()) {
+                out.append('\n');
+            }
+            out.append(stripped);
+        }
+        return out.toString();
     }
 
     private record Compile(Quantity quantity, String output) {
